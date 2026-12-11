@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { UnlockEditing } from "@/components/layout/unlock-editing";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { isEditUnlocked } from "@/lib/auth";
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -11,7 +9,6 @@ export default async function AppLayout({ children }: Readonly<{ children: React
         <Link href="/">Dashboard</Link>
         <Link href="/prospects">Prospects</Link>
         <div className="flex-1" />
-        <UnlockEditing editUnlocked={await isEditUnlocked()} />
         <ThemeToggle />
       </header>
       <main className="mx-auto max-w-6xl p-4 md:p-6">{children}</main>

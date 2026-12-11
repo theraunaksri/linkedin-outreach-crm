@@ -1,15 +1,13 @@
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { isEditUnlocked } from "@/lib/auth";
 import { importProspects, markEmails, importDailyStats } from "@/lib/actions/prospects";
 import { STEPS, isEmail } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 export default async function Prospects() {
-  const [rows, canEdit, h] = await Promise.all([
+  const [rows, h] = await Promise.all([
     prisma.prospect.findMany({ orderBy: { createdAt: "desc" } }),
-    isEditUnlocked(),
     headers(),
   ]);
   // The warmed up domain goes in TRACKING_URL once it points at this app.
@@ -18,8 +16,7 @@ export default async function Prospects() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Prospects ({rows.length})</h1>
-      {canEdit && (
-        <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
           <form action={importProspects} className="space-y-2">
             <label className="text-sm font-medium" htmlFor="rows">Add people, one per line: email or LinkedIn URL, name, firm</label>
             <Textarea id="rows" name="rows" rows={5} required />
@@ -40,14 +37,11 @@ export default async function Prospects() {
             </div>
           </form>
         </div>
-      )}
-      {canEdit && (
-        <form action={importDailyStats} className="max-w-xl space-y-2">
+      <form action={importDailyStats} className="max-w-xl space-y-2">
           <label className="text-sm font-medium" htmlFor="csv">Paste the Instantly analytics CSV (email numbers)</label>
           <Textarea id="csv" name="csv" rows={4} required />
           <Button type="submit">Update email numbers</Button>
         </form>
-      )}
       <a href="/prospects/csv" className="inline-block text-sm underline">Download list for Instantly (CSV)</a>
       <div className="overflow-x-auto rounded-xl border">
         <table className="w-full text-sm">
