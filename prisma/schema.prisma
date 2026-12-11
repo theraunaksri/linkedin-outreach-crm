@@ -230,3 +230,12 @@ model Prospect {
   repliedAt DateTime?
   createdAt DateTime  @default(now())
 }
+
+// Daily totals exported from Instantly. Unique opens and clicks, one row per day.
+model DailyStat {
+  date    String @id // YYYY-MM-DD
+  sent    Int    @default(0)
+  opened  Int    @default(0)
+  replies Int    @default(0)
+  clicks  Int    @default(0)
+}

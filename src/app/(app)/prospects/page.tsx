@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { isEditUnlocked } from "@/lib/auth";
-import { importProspects, markEmails } from "@/lib/actions/prospects";
+import { importProspects, markEmails, importDailyStats } from "@/lib/actions/prospects";
 import { STEPS, isEmail } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +40,13 @@ export default async function Prospects() {
             </div>
           </form>
         </div>
+      )}
+      {canEdit && (
+        <form action={importDailyStats} className="max-w-xl space-y-2">
+          <label className="text-sm font-medium" htmlFor="csv">Paste the Instantly analytics CSV (email numbers)</label>
+          <Textarea id="csv" name="csv" rows={4} required />
+          <Button type="submit">Update email numbers</Button>
+        </form>
       )}
       <a href="/prospects/csv" className="inline-block text-sm underline">Download list for Instantly (CSV)</a>
       <div className="overflow-x-auto rounded-xl border">
