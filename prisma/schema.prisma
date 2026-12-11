@@ -239,3 +239,11 @@ model DailyStat {
   replies Int    @default(0)
   clicks  Int    @default(0)
 }
+
+// Running LinkedIn totals, typed in by hand. Always the single row with id 1.
+model LinkedInTotals {
+  id       Int @id @default(1)
+  sent     Int @default(0)
+  accepted Int @default(0)
+  replies  Int @default(0)
+}

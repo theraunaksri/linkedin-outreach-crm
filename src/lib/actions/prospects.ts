@@ -32,3 +32,10 @@ export async function importDailyStats(form: FormData) {
   }
   revalidatePath("/", "layout");
 }
+
+export async function saveLinkedInTotals(form: FormData) {
+  const n = (k: string) => Math.max(0, Math.trunc(Number(form.get(k))) || 0);
+  const data = { sent: n("sent"), accepted: n("accepted"), replies: n("replies") };
+  await prisma.linkedInTotals.upsert({ where: { id: 1 }, update: data, create: data });
+  revalidatePath("/", "layout");
+}
