@@ -211,3 +211,22 @@ model OutreachMetric {
 
   @@unique([account, periodLabel])
 }
+
+// CPA outreach. One row per person; each funnel step is the first time it happened.
+// The older models above are kept only so their data is not dropped.
+model Prospect {
+  id        String    @id @default(cuid()) // also the token in tracking links
+  contact   String    @unique // email address, or LinkedIn profile URL
+  name      String    @default("")
+  firm      String    @default("")
+  sentAt    DateTime?
+  connectedAt DateTime? // LinkedIn request accepted
+  bouncedAt DateTime?
+  openedAt  DateTime?
+  clickedAt DateTime?
+  watchedAt DateTime? // reached 50% of the video
+  watchPct  Int       @default(0)
+  actionAt  DateTime?
+  repliedAt DateTime?
+  createdAt DateTime  @default(now())
+}

@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Opika CRM",
-  description: "Opika CRM — LinkedIn outreach and analytics dashboard for pipeline management",
+  description: "Opika CRM for CPA firm outreach",
 };
 
 export default function RootLayout({

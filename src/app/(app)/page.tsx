@@ -1,87 +1,79 @@
-import {
-  getKpis,
-  getSimpleFunnel,
-  getOutreachMetrics,
-  getMonthlyMeetings,
-  getAvailableMonths,
-  type AccountFilter,
-  type PeriodFilter,
-} from "@/lib/queries";
-import { isEditUnlocked } from "@/lib/auth";
-import { HeroStats } from "@/components/dashboard/hero-stats";
-import { SimpleFunnelChart } from "@/components/dashboard/simple-funnel-chart";
-import { MonthlyMeetings } from "@/components/dashboard/monthly-meetings";
-import { AccountTabs } from "@/components/dashboard/account-tabs";
-import { PeriodSelect } from "@/components/dashboard/period-select";
-import { EditMetricsDialog } from "@/components/dashboard/edit-metrics-dialog";
-import { LeadFormDialog } from "@/components/leads/lead-form-dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { OutreachTotalsInput } from "@/lib/actions/metrics";
+import { prisma } from "@/lib/prisma";
+import { totals, rate, daily, isEmail, stepsFor } from "@/lib/stats";
+import { Card, CardContent } from "@/components/ui/card";
+import type { ProspectModel as Prospect } from "@/generated/prisma/models";
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ account?: string; month?: string }>;
-}) {
-  const params = await searchParams;
-  const account = (params.account === "KANTH" || params.account === "SHAKU" ? params.account : "ALL") as AccountFilter;
-  const month = (params.month && /^\d{4}-\d{2}$/.test(params.month) ? params.month : "ALL") as PeriodFilter;
+export const dynamic = "force-dynamic";
 
-  const [kpis, kanthMetrics, shakuMetrics, canEdit, monthlyMeetings, availableMonths] = await Promise.all([
-    getKpis(account, month),
-    getOutreachMetrics("KANTH"),
-    getOutreachMetrics("SHAKU"),
-    isEditUnlocked(),
-    getMonthlyMeetings(account),
-    getAvailableMonths(account),
-  ]);
-  const funnelData = getSimpleFunnel(kpis);
-
-  const totalsByPeriod = {
-    KANTH: Object.fromEntries(kanthMetrics.map((m) => [m.periodLabel, m as OutreachTotalsInput])),
-    SHAKU: Object.fromEntries(shakuMetrics.map((m) => [m.periodLabel, m as OutreachTotalsInput])),
-  };
+function Channel({ email, rows }: { email: boolean; rows: Prospect[] }) {
+  const t = totals(rows);
+  const reached = email ? t.sentAt - t.bouncedAt : t.connectedAt;
+  const first = email
+    ? [
+        ["Email delivery rate", rate(reached, t.sentAt), `${reached} of ${t.sentAt} sent`],
+        ["Open rate", rate(t.openedAt, reached), `${t.openedAt} opened`],
+      ]
+    : [
+        ["Requests sent", String(t.sentAt), "by hand"],
+        ["Accept rate", rate(t.connectedAt, t.sentAt), `${t.connectedAt} accepted`],
+      ];
+  const cards = [
+    ...first,
+    ["Click rate", rate(t.clickedAt, reached), `${t.clickedAt} visited the page`],
+    ["Video watch rate", rate(t.watchedAt, t.clickedAt), `${t.watchedAt} watched half or more`],
+    ["Action rate", rate(t.actionAt, t.clickedAt), `${t.actionAt} pressed Book a call`],
+    ["Reply rate", rate(t.repliedAt, reached), `${t.repliedAt} replied`],
+  ];
+  const steps = stepsFor(email);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {month === "ALL" ? "Executive overview of your LinkedIn outreach pipeline." : `Showing ${availableMonths.find((m) => m.value === month)?.label ?? month} only.`}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AccountTabs active={account} />
-          <PeriodSelect active={month} months={availableMonths} />
-          {canEdit && (
-            <>
-              <EditMetricsDialog
-                defaultAccount={account === "ALL" ? "KANTH" : account}
-                totalsByPeriod={totalsByPeriod}
-                months={availableMonths}
-              />
-              <LeadFormDialog mode="create" defaultAccount={account === "ALL" ? "KANTH" : account} />
-            </>
-          )}
-        </div>
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">{email ? "Email (automated)" : "LinkedIn (manual)"}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {cards.map(([label, value, sub]) => (
+          <Card key={label}>
+            <CardContent>
+              <div className="text-sm text-muted-foreground">{label}</div>
+              <div className="text-3xl font-bold tabular-nums">{value}</div>
+              <div className="text-xs text-muted-foreground">{sub}</div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
+      <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full text-sm tabular-nums">
+          <thead>
+            <tr className="border-b text-left">
+              <th className="p-2">Date</th>
+              {steps.map(([k, label]) => (
+                <th key={k} className="p-2">{label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {daily(rows).map(([date, counts]) => (
+              <tr key={date} className="border-b last:border-0">
+                <td className="p-2">{date}</td>
+                {steps.map(([k]) => (
+                  <td key={k} className="p-2">{counts[k]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
-      <HeroStats kpis={kpis} />
+export default async function Dashboard() {
+  const rows = await prisma.prospect.findMany();
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Your Funnel, at a Glance</CardTitle>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {account === "ALL" ? "Dr. Kanth + Shaku combined" : ""}
-          </p>
-        </CardHeader>
-        <CardContent>
-          <SimpleFunnelChart data={funnelData} />
-        </CardContent>
-      </Card>
-
-      <MonthlyMeetings months={monthlyMeetings} canEdit={canEdit} />
+  return (
+    <div className="space-y-8">
+      <h1 className="text-2xl font-semibold">CPA outreach</h1>
+      <Channel email rows={rows.filter((r) => isEmail(r.contact))} />
+      <Channel email={false} rows={rows.filter((r) => !isEmail(r.contact))} />
     </div>
   );
 }

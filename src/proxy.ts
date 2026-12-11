@@ -4,7 +4,8 @@ import { VIEW_COOKIE, tokenFor } from "@/lib/auth";
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname.startsWith("/login")) return NextResponse.next();
+  // Prospects must reach the landing page and tracking without a password.
+  if (["/login", "/v/", "/o/", "/api/track"].some((p) => pathname.startsWith(p))) return NextResponse.next();
 
   const viewPassword = process.env.OPIKA_VIEW_PASSWORD;
   // Fail closed: a missing password must block access, not silently expose
