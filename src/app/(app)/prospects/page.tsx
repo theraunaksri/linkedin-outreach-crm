@@ -1,15 +1,16 @@
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { importProspects, markEmails, importDailyStats, saveLinkedInTotals } from "@/lib/actions/prospects";
+import { importProspects, markEmails, importDailyStats, saveLinkedInTotals, saveCallTotals } from "@/lib/actions/prospects";
 import { STEPS, isEmail } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 export default async function Prospects() {
-  const [rows, h, li] = await Promise.all([
+  const [rows, h, li, calls] = await Promise.all([
     prisma.prospect.findMany({ orderBy: { createdAt: "desc" } }),
     headers(),
     prisma.linkedInTotals.findUnique({ where: { id: 1 } }),
+    prisma.callTotals.findUnique({ where: { id: 1 } }),
   ]);
   // The warmed up domain goes in TRACKING_URL once it points at this app.
   const base = process.env.TRACKING_URL ?? `https://${h.get("host")}`;
@@ -50,6 +51,18 @@ export default async function Prospects() {
             <label key={k} className="text-sm">
               <span className="block capitalize">{k}</span>
               <input name={k} type="number" min={0} defaultValue={li?.[k] ?? 0} className="w-24 rounded-md border bg-background px-2 py-1.5" />
+            </label>
+          ))}
+          <Button type="submit">Save</Button>
+        </div>
+      </form>
+      <form action={saveCallTotals} className="max-w-xl space-y-2">
+        <div className="text-sm font-medium">Calls, email and LinkedIn together (type the running totals)</div>
+        <div className="flex flex-wrap items-end gap-2">
+          {(["booked", "held"] as const).map((k) => (
+            <label key={k} className="text-sm">
+              <span className="block capitalize">{k}</span>
+              <input name={k} type="number" min={0} defaultValue={calls?.[k] ?? 0} className="w-24 rounded-md border bg-background px-2 py-1.5" />
             </label>
           ))}
           <Button type="submit">Save</Button>

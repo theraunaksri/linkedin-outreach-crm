@@ -1,0 +1,6 @@
+CREATE TABLE "CallTotals" (
+    "id" INTEGER NOT NULL DEFAULT 1,
+    "booked" INTEGER NOT NULL DEFAULT 0,
+    "held" INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT "CallTotals_pkey" PRIMARY KEY ("id")
+);

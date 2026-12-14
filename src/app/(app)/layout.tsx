@@ -7,7 +7,6 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <header className="flex h-16 items-center gap-6 border-b px-4 md:px-6 text-sm font-medium">
         <span className="font-semibold">Opika CRM</span>
         <Link href="/">Dashboard</Link>
-        <Link href="/prospects">Prospects</Link>
         <div className="flex-1" />
         <ThemeToggle />
       </header>

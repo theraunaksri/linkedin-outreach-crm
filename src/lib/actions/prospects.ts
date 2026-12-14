@@ -39,3 +39,10 @@ export async function saveLinkedInTotals(form: FormData) {
   await prisma.linkedInTotals.upsert({ where: { id: 1 }, update: data, create: data });
   revalidatePath("/", "layout");
 }
+
+export async function saveCallTotals(form: FormData) {
+  const n = (k: string) => Math.max(0, Math.trunc(Number(form.get(k))) || 0);
+  const data = { booked: n("booked"), held: n("held") };
+  await prisma.callTotals.upsert({ where: { id: 1 }, update: data, create: data });
+  revalidatePath("/", "layout");
+}
